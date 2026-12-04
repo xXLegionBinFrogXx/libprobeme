@@ -74,7 +74,10 @@ only those sections whose bits it sets in `valid`.
 - **uptime**: `uptime_s` truncated; `boot_time_unix_s = wall_now - uptime_s`.
 - **disk_io**: one entry per disk line of `/proc/diskstats`. Partitions are
   filtered out by matching against `/sys/block` names. Bytes = sectors × 512.
-- **filesystem**: one entry per `/proc/self/mounts` line. Paths keep kernel
+- **filesystem**: one entry per `/proc/self/mounts` line, except kernel
+  pseudo and container-layer filesystems (proc, sysfs, cgroup*, devtmpfs,
+  overlay, nsfs, squashfs, …), which are omitted so Docker/snap hosts don't
+  exhaust the 64-entry cap; tmpfs stays. Paths keep kernel
   escaping (`\040` etc.). Remote/userspace filesystems (nfs*, cifs*, 9p,
   ceph, glusterfs, fuse.sshfs, …) are listed but flagged
   `PME_MOUNT_SKIPPED` with zero size fields unless

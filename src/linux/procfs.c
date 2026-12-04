@@ -488,6 +488,34 @@ next:
     return PME_OK;
 }
 
+static int fstype_in(const char *s, size_t n, const char *const *list)
+{
+    int i;
+
+    for (i = 0; list[i] != NULL; i++) {
+        size_t len = strlen(list[i]);
+        if (n == len && memcmp(s, list[i], len) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Kernel pseudo and container-layer filesystems: no capacity worth
+ * reporting, and on Docker/snap hosts they would fill the 64-entry cap. */
+static int is_pseudo_fstype(const char *s, size_t n)
+{
+    static const char *const pseudo[] = {
+        "autofs", "binfmt_misc", "bpf", "cgroup", "cgroup2", "configfs",
+        "debugfs", "devpts", "devtmpfs", "efivarfs", "erofs", "fusectl",
+        "hugetlbfs", "mqueue", "nfsd", "nsfs", "overlay", "proc", "pstore",
+        "ramfs", "rpc_pipefs", "securityfs", "selinuxfs", "squashfs",
+        "sysfs", "tracefs", NULL
+    };
+
+    return fstype_in(s, n, pseudo);
+}
+
 static int is_remote_fstype(const char *s, size_t n)
 {
     static const char *const remote[] = {
@@ -495,19 +523,11 @@ static int is_remote_fstype(const char *s, size_t n)
         "9p", "ceph", "cephfs", "glusterfs", "fuse.sshfs", "fuse.cephfs",
         "davfs", "davfs2", "ocfs2", NULL
     };
-    int i;
 
-    for (i = 0; remote[i] != NULL; i++) {
-        size_t rlen = strlen(remote[i]);
-        if (n == rlen && memcmp(s, remote[i], rlen) == 0) {
-            return 1;
-        }
-    }
-
-    if (n >= 3u && (memcmp(s, "nfs", 3) == 0)) {
+    if (fstype_in(s, n, remote)) {
         return 1;
     }
-    return 0;
+    return n >= 3u && memcmp(s, "nfs", 3) == 0;
 }
 
 static int has_opt(const char *p, const char *le, const char *opt)
@@ -532,6 +552,7 @@ int pme_parse_self_mounts(const char *buf, size_t len, struct pme_filesystem *ou
     const char *p;
     const char *end;
     uint32_t n = 0;
+    uint32_t parsed = 0;
 
     if (buf == NULL || out == NULL || len == 0) {
         return PME_EIO;
@@ -579,6 +600,10 @@ int pme_parse_self_mounts(const char *buf, size_t len, struct pme_filesystem *ou
         if (fst_len == 0) {
             goto next;
         }
+        parsed++;
+        if (is_pseudo_fstype(fst, fst_len)) {
+            goto next;
+        }
         q = skip_spaces(q, le);
 
         if (has_opt(q, le, "ro")) {
@@ -599,7 +624,7 @@ next:
         p = (nl != NULL) ? nl + 1 : end;
     }
 
-    if (n == 0u) {
+    if (parsed == 0u) {
         return PME_EIO;
     }
     out->n = n;

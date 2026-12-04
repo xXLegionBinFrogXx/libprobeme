@@ -46,7 +46,9 @@ Details worth remembering:
 
 - **disk_io** filters `/proc/diskstats` against `/sys/block` so partitions
   disappear; loop/dm devices stay (they are real block devices).
-- **filesystem** keeps kernel path escapes in `mountpoint` (\040 etc.) but
+- **filesystem** drops pseudo/container-layer types (proc, sysfs, overlay,
+  nsfs, squashfs, …) while parsing, before the 64-entry cap applies. It
+  keeps kernel path escapes in `mountpoint` (\040 etc.) but
   unescapes for `statvfs`. Remote FS types are listed with
   `PME_MOUNT_SKIPPED` and zero sizes unless
   `PME_CFG_FS_INCLUDE_REMOTE`. A failed `statvfs` also shows up as
