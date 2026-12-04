@@ -66,7 +66,7 @@ struct pme_cpu_core {
 
 struct pme_cpu {
     uint32_t n;
-    uint32_t pad;
+    uint32_t clk_tck; /* sysconf(_SC_CLK_TCK); exporter divides jiffies by this */
     uint64_t read_at_ns;
     struct pme_cpu_core cpu[256];
 };

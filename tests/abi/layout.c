@@ -32,12 +32,12 @@ OFF(pme_cpu_core, steal)
 
 #define SZ_pme_cpu 16400
 #define OFF_pme_cpu_n 0
-#define OFF_pme_cpu_pad 4
+#define OFF_pme_cpu_clk_tck 4
 #define OFF_pme_cpu_read_at_ns 8
 #define OFF_pme_cpu_cpu 16
 SZ(pme_cpu)
 OFF(pme_cpu, n)
-OFF(pme_cpu, pad)
+OFF(pme_cpu, clk_tck)
 OFF(pme_cpu, read_at_ns)
 OFF(pme_cpu, cpu)
 CHECK(sizeof(struct pme_cpu) == 16 + 256 * sizeof(struct pme_cpu_core));
